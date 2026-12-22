@@ -1,0 +1,22 @@
+http:
+  addr: ":9898"
+  public_base_url: "http://localhost:39898"
+grpc:
+  addr: ":9900"
+  public_url: "http://localhost:39900"
+encryption:
+  provider: local
+  local:
+    key: !env TELESCOPE_ENCRYPTION_KEY
+database:
+  host: postgres
+  port: 5432
+  user: telescope
+  name: telescope
+  sslmode: disable
+log:
+  level: info
+  format: text
+oauth:
+  device_flow:
+    enabled: true
