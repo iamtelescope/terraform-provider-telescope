@@ -1,0 +1,51 @@
+---
+page_title: "Provider: Telescope"
+description: |-
+  Manage the configuration of Telescope: connections, sources, roles, groups, service accounts, tokens, guardrails and saved views.
+---
+
+# Telescope Provider
+
+The Telescope provider manages the configuration of [Telescope](https://iamtelescope.net), the log exploration tool, through its gRPC API: connections, sources, saved views, roles and role bindings, groups, users, service accounts and their tokens, guardrails and system settings.
+
+It does not manage what is only for people: queries, connection tests, status, logs and the audit log.
+
+## Requirements
+
+- Telescope `1.2.0` or later. The provider asks the server for its version when it starts and stops with an error on an older server. A development build (`dev`) only gives a warning.
+- Terraform `1.11` or later, or OpenTofu `1.11` or later. The provider uses write-only arguments, which older versions do not have, and refuses to start on them.
+
+## Example Usage
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Configuration
+
+- `server` is the address of Telescope that people open in the browser, the same address as `telescopectl login --server`. The provider does not need the gRPC address: it reads it from `<server>/.well-known/oauth-protected-resource/grpc`, which Telescope serves. It does not follow redirects there.
+- `token` is an API token of Telescope (`tlsc_…`). Use the token of a service account with the roles that your configuration needs. `telescope service-account token <slug> --role <role>` on the server makes the first one.
+- `plaintext` allows gRPC without TLS on an address that is not loopback. The token then goes over the network in clear text. A loopback address, such as `http://localhost:9898`, needs no setting.
+- `managed_by` is the label that the provider puts on every object it creates or changes. The UI shows a banner on such an object and asks before a change; `telescopectl` asks too, or needs `--ignore-manager` without a terminal; MCP refuses the change without an explicit parameter. Give each configuration its own label, such as `terraform:github.com/acme/infra`, to see which one manages an object. Destroy removes the label from an object that stays, such as guardrails or a deactivated user.
+
+The block wins over the environment:
+
+| Argument | Environment variable |
+| -------- | -------------------- |
+| `server` | `TELESCOPE_SERVER`   |
+| `token`  | `TELESCOPE_TOKEN`    |
+
+The provider does not read the contexts of `telescopectl`.
+
+## State holds secrets
+
+Protect the state and the saved plans as you protect the tokens of Telescope:
+
+- The value of a token that Terraform makes (`telescope_service_account_token`, `telescope_token`) and the invite code of a new user (`telescope_user`) are in the state. They are marked sensitive, so Terraform does not show them in the output, but whoever reads the state can use them. Keep the state in an encrypted backend with restricted access, and do not keep saved plans where others can read them.
+- Secrets of other systems never go into the state. The passwords, tokens and keys of a `telescope_connection` are write-only arguments (`*_wo`): Terraform sends them to Telescope and keeps nothing. Read them from a secret store with an ephemeral resource, not with a data source: a data source keeps its result in the state. The [connection secrets](guides/connection-secrets) guide shows how.
+
+## Import
+
+Every resource can be imported. The page of each resource gives the import ID. A token imported into the state has no value: Telescope shows a token only once, when it is made.
+
+Another spelling of the same value is no change: `60s` and `1m`, or the same moment in another time zone, give no diff, also after an import.
+
+{{ .SchemaMarkdown | trimspace }}

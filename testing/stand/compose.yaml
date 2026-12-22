@@ -1,0 +1,29 @@
+name: telescope-provider-stand
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: telescope
+      POSTGRES_PASSWORD: telescope
+      POSTGRES_DB: telescope
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "telescope"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  telescope:
+    image: ${TELESCOPE_IMAGE:-ghcr.io/iamtelescope/telescope:latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TELESCOPE_CONFIG_FILE: /etc/telescope/config.yaml
+      TELESCOPE_DB_PASSWORD: telescope
+      TELESCOPE_ENCRYPTION_KEY: ${TELESCOPE_ENCRYPTION_KEY:?run make stand-up, which sets it}
+    volumes:
+      - ./config.yaml:/etc/telescope/config.yaml:ro
+    ports:
+      - "127.0.0.1:39898:9898"
+      - "127.0.0.1:39900:9900"

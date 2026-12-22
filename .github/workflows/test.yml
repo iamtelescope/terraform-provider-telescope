@@ -1,0 +1,190 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      telescope:
+        description: "Telescope to test against: release (the latest image) or main (built from the main branch)"
+        required: true
+        default: release
+        type: choice
+        options: [release, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TELESCOPE_TARGET: ${{ inputs.telescope || 'release' }}
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: terraform-provider-telescope
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: terraform-provider-telescope/go.mod
+          cache-dependency-path: terraform-provider-telescope/go.sum
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_wrapper: false
+      - name: vet
+        working-directory: terraform-provider-telescope
+        run: go vet ./...
+      - name: unit tests
+        working-directory: terraform-provider-telescope
+        run: go test -race -count=1 ./...
+      - name: the docs match the schema
+        working-directory: terraform-provider-telescope
+        run: |
+          go generate ./...
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::run make docs and commit the result"
+            exit 1
+          fi
+
+  acceptance:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { tool: terraform, version: "1.11.*" }
+          - { tool: terraform, version: latest }
+          - { tool: opentofu, version: "1.11.*" }
+          - { tool: opentofu, version: latest }
+          - { tool: terraform, version: "1.10.*", old: true }
+    name: acceptance (${{ matrix.tool }} ${{ matrix.version }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: terraform-provider-telescope
+      - if: env.TELESCOPE_TARGET == 'main'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: iamtelescope/telescope
+          path: telescope
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: terraform-provider-telescope/go.mod
+          cache-dependency-path: terraform-provider-telescope/go.sum
+
+      - if: matrix.tool == 'terraform'
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - if: matrix.tool == 'terraform'
+        run: echo "TF_ACC_TERRAFORM_PATH=$(which terraform)" >> "$GITHUB_ENV"
+      - if: matrix.tool == 'opentofu'
+        uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1.0.8
+        with:
+          tofu_version: ${{ matrix.version }}
+          tofu_wrapper: false
+      - if: matrix.tool == 'opentofu'
+        run: |
+          echo "TF_ACC_TERRAFORM_PATH=$(which tofu)" >> "$GITHUB_ENV"
+          echo "TF_ACC_PROVIDER_HOST=registry.opentofu.org" >> "$GITHUB_ENV"
+
+      - name: Telescope from main
+        if: env.TELESCOPE_TARGET == 'main'
+        run: |
+          docker build -t telescope-server:main telescope
+          echo "TELESCOPE_IMAGE=telescope-server:main" >> "$GITHUB_ENV"
+
+      - name: stand
+        working-directory: terraform-provider-telescope
+        run: make stand-up
+
+      - name: acceptance tests
+        if: ${{ !matrix.old }}
+        working-directory: terraform-provider-telescope
+        run: make testacc
+
+      - name: an old Terraform is refused
+        if: ${{ matrix.old }}
+        working-directory: terraform-provider-telescope
+        env:
+          TELESCOPE_ACC_OLD_TERRAFORM: "1"
+        run: make testacc TESTARGS="-run TestAccOldTerraformIsRefused"
+
+      - name: server log
+        if: failure()
+        working-directory: terraform-provider-telescope
+        run: make stand-logs
+
+  guides:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      vault:
+        image: hashicorp/vault:1.18
+        env:
+          VAULT_DEV_ROOT_TOKEN_ID: root
+          VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+        ports:
+          - 8200:8200
+        options: --cap-add=IPC_LOCK
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          path: terraform-provider-telescope
+      - if: env.TELESCOPE_TARGET == 'main'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          repository: iamtelescope/telescope
+          path: telescope
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: terraform-provider-telescope/go.mod
+          cache-dependency-path: terraform-provider-telescope/go.sum
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_wrapper: false
+      - run: echo "TF_ACC_TERRAFORM_PATH=$(which terraform)" >> "$GITHUB_ENV"
+
+      - name: the examples are valid
+        working-directory: terraform-provider-telescope
+        run: make validate-examples
+
+      - name: Telescope from main
+        if: env.TELESCOPE_TARGET == 'main'
+        run: |
+          docker build -t telescope-server:main telescope
+          echo "TELESCOPE_IMAGE=telescope-server:main" >> "$GITHUB_ENV"
+
+      - name: stand
+        working-directory: terraform-provider-telescope
+        run: make stand-up
+
+      - name: the Vault guide from start to end
+        working-directory: terraform-provider-telescope
+        env:
+          TELESCOPE_ACC_VAULT_ADDR: http://localhost:8200
+          TELESCOPE_ACC_VAULT_TOKEN: root
+        run: make testacc TESTARGS="-run TestAccConnectionSecretsGuide"
+
+      - name: server log
+        if: failure()
+        working-directory: terraform-provider-telescope
+        run: make stand-logs
