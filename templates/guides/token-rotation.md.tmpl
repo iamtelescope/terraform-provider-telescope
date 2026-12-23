@@ -14,6 +14,8 @@ A token of Telescope cannot be changed: any change to a `telescope_service_accou
 3. `create_before_destroy` makes the new token first. Terraform then gives it to the consumers, and only then deletes the old token.
 4. `expire_time` some days after the rotation date is a safety net: if a rotation does not run, the old token still stops working.
 
+A scoped token cannot do more than its owner, so the example first gives the service account a role on the source. `depends_on` keeps this order.
+
 {{ tffile "examples/guides/token-rotation/main.tf" }}
 
 ## Switch the consumers

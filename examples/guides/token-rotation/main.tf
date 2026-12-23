@@ -21,6 +21,14 @@ resource "telescope_service_account" "shipper" {
   description = "Ships the logs of the applications"
 }
 
+resource "telescope_role_binding" "shipper" {
+  resource_kind = "source"
+  resource_name = "app-logs"
+  subject_kind  = "service_account"
+  subject_name  = telescope_service_account.shipper.slug
+  role          = "tlsc-user"
+}
+
 resource "time_rotating" "shipper" {
   rotation_days = 30
 }
@@ -34,8 +42,10 @@ resource "telescope_service_account_token" "shipper" {
   scopes = [{
     kind        = "source"
     name        = "app-logs"
-    permissions = ["read"]
+    permissions = ["read", "use"]
   }]
+
+  depends_on = [telescope_role_binding.shipper]
 
   lifecycle {
     create_before_destroy = true

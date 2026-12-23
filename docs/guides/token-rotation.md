@@ -14,6 +14,8 @@ A token of Telescope cannot be changed: any change to a `telescope_service_accou
 3. `create_before_destroy` makes the new token first. Terraform then gives it to the consumers, and only then deletes the old token.
 4. `expire_time` some days after the rotation date is a safety net: if a rotation does not run, the old token still stops working.
 
+A scoped token cannot do more than its owner, so the example first gives the service account a role on the source. `depends_on` keeps this order.
+
 ```terraform
 terraform {
   required_version = ">= 1.11"
@@ -38,6 +40,14 @@ resource "telescope_service_account" "shipper" {
   description = "Ships the logs of the applications"
 }
 
+resource "telescope_role_binding" "shipper" {
+  resource_kind = "source"
+  resource_name = "app-logs"
+  subject_kind  = "service_account"
+  subject_name  = telescope_service_account.shipper.slug
+  role          = "tlsc-user"
+}
+
 resource "time_rotating" "shipper" {
   rotation_days = 30
 }
@@ -51,8 +61,10 @@ resource "telescope_service_account_token" "shipper" {
   scopes = [{
     kind        = "source"
     name        = "app-logs"
-    permissions = ["read"]
+    permissions = ["read", "use"]
   }]
+
+  depends_on = [telescope_role_binding.shipper]
 
   lifecycle {
     create_before_destroy = true
