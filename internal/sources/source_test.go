@@ -317,6 +317,63 @@ func TestAccSourceDocker(t *testing.T) {
 	})
 }
 
+func TestAccSourceRowFilterDocker(t *testing.T) {
+	conn := connection(t, "docker")
+	slug := acctest.Slug("src")
+	filter := func(value string) string {
+		return dockerConfig(slug, conn, fmt.Sprintf("row_filter = %q", value))
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.Providers,
+		Steps: []resource.TestStep{
+			{
+				Config: filter(`container_name = "api"`),
+				Check:  resource.TestCheckResourceAttr(address, "docker.row_filter", `container_name = "api"`),
+			},
+			{Config: filter(`container_name = "api"`), PlanOnly: true},
+			{ResourceName: address, ImportState: true, ImportStateId: slug, ImportStateVerify: true},
+			{
+				Config:           filter(`container_name = "web"`),
+				ConfigPlanChecks: expectUpdate(),
+				Check:            resource.TestCheckResourceAttr(address, "docker.row_filter", `container_name = "web"`),
+			},
+			{Config: filter(`container_name = "web`), ExpectError: regexp.MustCompile(`row_filter`)},
+			{Config: filter(` container_name = "web"`), PlanOnly: true, ExpectError: regexp.MustCompile(`Spaces around the value`)},
+			{
+				Config:           dockerConfig(slug, conn, ""),
+				ConfigPlanChecks: expectUpdate(),
+				Check:            resource.TestCheckResourceAttr(address, "docker.row_filter", ""),
+			},
+			{Config: dockerConfig(slug, conn, ""), PlanOnly: true},
+		},
+	})
+}
+
+func TestAccSourceRowFilterIsCheckedByTheDatabase(t *testing.T) {
+	conn := connection(t, "clickhouse")
+	config := fmt.Sprintf(`
+resource "telescope_source" "this" {
+  slug            = %q
+  name            = "Logs"
+  connection_slug = %q
+  clickhouse = {
+    database               = "logs"
+    table                  = "events"
+    time_column            = "ts"
+    row_filter             = "tenant_id = 10"
+    columns                = { ts = { type = "DateTime" } }
+    default_chosen_columns = ["ts"]
+  }
+}
+`, acctest.Slug("src"), conn)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.Providers,
+		Steps:                    []resource.TestStep{{Config: config, ExpectError: regexp.MustCompile(`row_filter`)}},
+	})
+}
+
 func TestAccSourceKubernetes(t *testing.T) {
 	conn := connection(t, "kubernetes")
 	slug := acctest.Slug("src")
@@ -329,6 +386,7 @@ resource "telescope_source" "this" {
     namespace          = "default"
     pod_label_selector = "app=web"
     max_streams        = 20
+    row_filter         = "container = \"api\""
   }
 }
 `, slug, conn)
@@ -342,6 +400,7 @@ resource "telescope_source" "this" {
 					resource.TestCheckResourceAttr(address, "execute_query_on_open", "false"),
 					resource.TestCheckResourceAttr(address, "kubernetes.default_chosen_columns.0", "pod"),
 					resource.TestCheckResourceAttr(address, "kubernetes.max_streams", "20"),
+					resource.TestCheckResourceAttr(address, "kubernetes.row_filter", `container = "api"`),
 					resource.TestCheckNoResourceAttr(address, "kubernetes.column_descriptions"),
 				),
 			},

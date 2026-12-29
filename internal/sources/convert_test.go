@@ -49,7 +49,7 @@ func clickhouseSource() sourceModel {
 		Connection: types.StringValue("ch"), Type: types.StringValue(typeLogs), ExecuteQueryOnOpen: types.BoolValue(true),
 		ClickHouse: &clickhouseModel{
 			Database: types.StringValue("db"), Table: types.StringValue("t"), Settings: types.StringValue(""),
-			OrderBy: types.StringValue(""), TimeColumn: types.StringValue("ts"), DateColumn: types.StringValue("d"),
+			OrderBy: types.StringValue(""), RowFilter: types.StringValue("tenant_id = 10"), TimeColumn: types.StringValue("ts"), DateColumn: types.StringValue("d"),
 			SeverityColumn: types.StringValue("level"),
 			Columns: map[string]columnModel{
 				"ts": column("DateTime64(3)"), "d": column("Date"), "level": column("String"), "body": column("String"), "host": column("String"),
@@ -112,8 +112,33 @@ func TestClickHouseRoundTrip(t *testing.T) {
 	if !out.ClickHouse.Columns["ts"].Values.Equal(strList()) {
 		t.Fatalf("values = %v", out.ClickHouse.Columns["ts"].Values)
 	}
+	if ch.GetRowFilter() != "tenant_id = 10" || out.ClickHouse.RowFilter.ValueString() != "tenant_id = 10" {
+		t.Fatalf("row filter: sent %q, read %v", ch.GetRowFilter(), out.ClickHouse.RowFilter)
+	}
 	if out.Type.ValueString() != typeLogs || out.ID.ValueString() != "logs" {
 		t.Fatalf("type %v id %v", out.Type, out.ID)
+	}
+}
+
+func TestRowFilterRoundTripOfOtherKinds(t *testing.T) {
+	ctx := context.Background()
+	var diags diag.Diagnostics
+	filter := types.StringValue("body = 1")
+	starrocks := clickhouseSource()
+	sql := starrocks.ClickHouse.sql()
+	sql.RowFilter = filter
+	starrocks.ClickHouse, starrocks.StarRocks = nil, sql.starrocks()
+	if p := toProto(ctx, starrocks, &diags); p.GetStarrocks().GetRowFilter() != "body = 1" || !fromProto(ctx, p, nil, &diags).StarRocks.RowFilter.Equal(filter) {
+		t.Errorf("starrocks: sent %q", p.GetStarrocks().GetRowFilter())
+	}
+	if p := toProto(ctx, sourceModel{Docker: &dockerModel{RowFilter: filter}}, &diags); p.GetDocker().GetRowFilter() != "body = 1" || !fromProto(ctx, p, nil, &diags).Docker.RowFilter.Equal(filter) {
+		t.Errorf("docker: sent %q", p.GetDocker().GetRowFilter())
+	}
+	if p := toProto(ctx, sourceModel{Kubernetes: &kubernetesModel{RowFilter: filter}}, &diags); p.GetKubernetes().GetRowFilter() != "body = 1" || !fromProto(ctx, p, nil, &diags).Kubernetes.RowFilter.Equal(filter) {
+		t.Errorf("kubernetes: sent %q", p.GetKubernetes().GetRowFilter())
+	}
+	if diags.HasError() {
+		t.Fatal(diags)
 	}
 }
 
@@ -199,7 +224,7 @@ func TestScopeSourceLetterCase(t *testing.T) {
 
 func TestUpdatePaths(t *testing.T) {
 	got := updatePaths(kindDocker)
-	want := []string{"name", "description", "connection", "execute_query_on_open", "manager", "docker.default_chosen_columns", "docker.severity_rules", "docker.column_descriptions"}
+	want := []string{"name", "description", "connection", "execute_query_on_open", "manager", "docker.row_filter", "docker.default_chosen_columns", "docker.severity_rules", "docker.column_descriptions"}
 	if len(got) != len(want) {
 		t.Fatalf("paths = %v", got)
 	}

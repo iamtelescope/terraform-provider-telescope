@@ -22,6 +22,7 @@ func TestServerFieldsPointAtAttributes(t *testing.T) {
 		{NewSourceResource(), fieldNames, "source.clickhouse", "clickhouse", ""},
 		{NewSourceResource(), fieldNames, "source.clickhouse.columns", "clickhouse.columns", ""},
 		{NewSourceResource(), fieldNames, "source.clickhouse.graph_window", "clickhouse.graph_window", ""},
+		{NewSourceResource(), fieldNames, "source.clickhouse.row_filter", "clickhouse.row_filter", ""},
 		{NewSourceResource(), fieldNames, "source.starrocks.time_column", "starrocks.time_column", ""},
 		{NewSourceResource(), fieldNames, "source.kubernetes.severity_rules", "kubernetes.severity_rules", ""},
 		{NewSourceResource(), fieldNames, "source.docker.column_descriptions", "docker.column_descriptions", ""},

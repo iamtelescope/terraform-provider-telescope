@@ -12,7 +12,7 @@ It does not manage what is only for people: queries, connection tests, status, l
 
 ## Requirements
 
-- Telescope `1.2.0` or later. The provider asks the server for its version when it starts and stops with an error on an older server. A development build (`dev`) only gives a warning.
+- Telescope `1.4.0` or later. The provider asks the server for its version when it starts and stops with an error on an older server. A development build (`dev`) only gives a warning.
 - Terraform `1.11` or later, or OpenTofu `1.11` or later. The provider uses write-only arguments, which older versions do not have, and refuses to start on them.
 
 ## Example Usage

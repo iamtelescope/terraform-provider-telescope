@@ -49,6 +49,16 @@ func emptyString(description string) schema.StringAttribute {
 	}
 }
 
+func rowFilter(description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional:            true,
+		Computed:            true,
+		Default:             stringdefault.StaticString(""),
+		MarkdownDescription: description,
+		Validators:          []validator.String{shared.Trimmed()},
+	}
+}
+
 func falseBool(description string) schema.BoolAttribute {
 	return schema.BoolAttribute{
 		Optional:            true,
@@ -190,6 +200,7 @@ func sqlAttributes(kind string) map[string]schema.Attribute {
 		},
 		"settings":        emptyString("Query settings added to every read."),
 		"order_by":        emptyString("The `ORDER BY` of the reads; empty means by the time column."),
+		"row_filter":      rowFilter("A SQL condition that every row of the source must match, for example `tenant_id = 10`. It is added to the `WHERE` of every query. Telescope checks it with a query to the table when it is set or changed, so the database must be available then, and the caller needs the permission `use` to change it on an existing source. It does not limit a person who can run raw queries."),
 		"time_column":     emptyString("The time column. Required when `type` is `logs`."),
 		"date_column":     emptyString("The date column that helps the database skip parts of the table."),
 		"severity_column": emptyString("The column with the severity. Must be empty when `type` is `generic`."),
@@ -295,9 +306,9 @@ var remapObject = schema.NestedAttributeObject{
 }
 
 func streamAttributes(kind string) map[string]schema.Attribute {
-	defaults := dockerDefaults
+	defaults, example := dockerDefaults, "`container_name = \"api\"`"
 	if kind == kindKubernetes {
-		defaults = kubernetesDefault
+		defaults, example = kubernetesDefault, "`namespace = \"team-a\"`"
 	}
 	attrs := map[string]schema.Attribute{
 		"default_chosen_columns": schema.ListAttribute{
@@ -312,6 +323,7 @@ func streamAttributes(kind string) map[string]schema.Attribute {
 			},
 		},
 		"severity_rules": severityRulesAttribute,
+		"row_filter":     rowFilter("A FlyQL condition that every row of the source must match, for example " + example + ". It is added to the query of every read and live stream."),
 		"column_descriptions": schema.MapAttribute{
 			Optional:            true,
 			ElementType:         types.StringType,

@@ -3,7 +3,7 @@
 Manages the configuration of [Telescope](https://iamtelescope.net) — connections, sources, roles, groups, access, service accounts, users, saved views, guardrails and settings — through its public gRPC API.
 
 - Terraform `1.11` or newer, or OpenTofu `1.11` or newer.
-- Telescope `1.2.0` or newer.
+- Telescope `1.4.0` or newer.
 
 The documentation is in [`docs/`](docs/) and on the Terraform Registry.
 

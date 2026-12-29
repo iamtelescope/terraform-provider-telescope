@@ -168,10 +168,10 @@ func (r *sourceResource) ImportState(ctx context.Context, req resource.ImportSta
 }
 
 var kindPaths = map[string][]string{
-	kindClickHouse: {"database", "table", "settings", "columns", "time_column", "date_column", "severity_column", "default_chosen_columns", "scope", "graph_window", "graph_parallel_queries", "order_by"},
-	kindStarRocks:  {"catalog", "database", "table", "settings", "columns", "time_column", "date_column", "severity_column", "default_chosen_columns", "scope", "graph_window", "graph_parallel_queries", "order_by"},
-	kindDocker:     {"default_chosen_columns", "severity_rules", "column_descriptions"},
-	kindKubernetes: {"namespace", "namespace_label_selector", "namespace_field_selector", "pod_label_selector", "pod_field_selector", "max_streams", "default_chosen_columns", "severity_rules", "column_descriptions"},
+	kindClickHouse: {"database", "table", "settings", "columns", "time_column", "date_column", "severity_column", "default_chosen_columns", "scope", "graph_window", "graph_parallel_queries", "order_by", "row_filter"},
+	kindStarRocks:  {"catalog", "database", "table", "settings", "columns", "time_column", "date_column", "severity_column", "default_chosen_columns", "scope", "graph_window", "graph_parallel_queries", "order_by", "row_filter"},
+	kindDocker:     {"row_filter", "default_chosen_columns", "severity_rules", "column_descriptions"},
+	kindKubernetes: {"namespace", "namespace_label_selector", "namespace_field_selector", "pod_label_selector", "pod_field_selector", "max_streams", "row_filter", "default_chosen_columns", "severity_rules", "column_descriptions"},
 }
 
 func updatePaths(kind string) []string {

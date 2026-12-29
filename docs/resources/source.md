@@ -127,6 +127,7 @@ Optional:
 - `graph_parallel_queries` (Number) How many graph queries run at the same time, `0` to `16`.
 - `graph_window` (String) The time range of one graph query, in whole seconds and at least `1m`. Not set means one query for the whole range.
 - `order_by` (String) The `ORDER BY` of the reads; empty means by the time column.
+- `row_filter` (String) A SQL condition that every row of the source must match, for example `tenant_id = 10`. It is added to the `WHERE` of every query. Telescope checks it with a query to the table when it is set or changed, so the database must be available then, and the caller needs the permission `use` to change it on an existing source. It does not limit a person who can run raw queries.
 - `scope` (Attributes List) The fields that limit what a query reads. Only for `type = "logs"`. (see [below for nested schema](#nestedatt--clickhouse--scope))
 - `settings` (String) Query settings added to every read.
 - `severity_column` (String) The column with the severity. Must be empty when `type` is `generic`.
@@ -189,6 +190,7 @@ Optional:
 
 - `column_descriptions` (Map of String) Own descriptions of the fixed columns, by column name. A column that is not here gets the built-in description.
 - `default_chosen_columns` (List of String) The columns the explorer shows at first, in order.
+- `row_filter` (String) A FlyQL condition that every row of the source must match, for example `container_name = "api"`. It is added to the query of every read and live stream.
 - `severity_rules` (Attributes) How to get the severity from a log line. (see [below for nested schema](#nestedatt--docker--severity_rules))
 
 <a id="nestedatt--docker--severity_rules"></a>
@@ -242,6 +244,7 @@ Optional:
 - `namespace_label_selector` (String) A label selector of namespaces.
 - `pod_field_selector` (String) A field selector of pods.
 - `pod_label_selector` (String) A label selector of pods.
+- `row_filter` (String) A FlyQL condition that every row of the source must match, for example `namespace = "team-a"`. It is added to the query of every read and live stream.
 - `severity_rules` (Attributes) How to get the severity from a log line. (see [below for nested schema](#nestedatt--kubernetes--severity_rules))
 
 <a id="nestedatt--kubernetes--severity_rules"></a>
@@ -299,6 +302,7 @@ Optional:
 - `graph_parallel_queries` (Number) How many graph queries run at the same time, `0` to `16`.
 - `graph_window` (String) The time range of one graph query, in whole seconds and at least `1m`. Not set means one query for the whole range.
 - `order_by` (String) The `ORDER BY` of the reads; empty means by the time column.
+- `row_filter` (String) A SQL condition that every row of the source must match, for example `tenant_id = 10`. It is added to the `WHERE` of every query. Telescope checks it with a query to the table when it is set or changed, so the database must be available then, and the caller needs the permission `use` to change it on an existing source. It does not limit a person who can run raw queries.
 - `scope` (Attributes List) The fields that limit what a query reads. Only for `type = "logs"`. (see [below for nested schema](#nestedatt--starrocks--scope))
 - `settings` (String) Query settings added to every read.
 - `severity_column` (String) The column with the severity. Must be empty when `type` is `generic`.

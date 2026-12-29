@@ -26,6 +26,7 @@ type clickhouseModel struct {
 	Table                types.String           `tfsdk:"table"`
 	Settings             types.String           `tfsdk:"settings"`
 	OrderBy              types.String           `tfsdk:"order_by"`
+	RowFilter            types.String           `tfsdk:"row_filter"`
 	TimeColumn           types.String           `tfsdk:"time_column"`
 	DateColumn           types.String           `tfsdk:"date_column"`
 	SeverityColumn       types.String           `tfsdk:"severity_column"`
@@ -42,6 +43,7 @@ type starrocksModel struct {
 	Table                types.String           `tfsdk:"table"`
 	Settings             types.String           `tfsdk:"settings"`
 	OrderBy              types.String           `tfsdk:"order_by"`
+	RowFilter            types.String           `tfsdk:"row_filter"`
 	TimeColumn           types.String           `tfsdk:"time_column"`
 	DateColumn           types.String           `tfsdk:"date_column"`
 	SeverityColumn       types.String           `tfsdk:"severity_column"`
@@ -58,6 +60,7 @@ type sqlModel struct {
 	Table                types.String
 	Settings             types.String
 	OrderBy              types.String
+	RowFilter            types.String
 	TimeColumn           types.String
 	DateColumn           types.String
 	SeverityColumn       types.String
@@ -73,7 +76,7 @@ func (m *clickhouseModel) sql() *sqlModel {
 		return nil
 	}
 	return &sqlModel{
-		Database: m.Database, Table: m.Table, Settings: m.Settings, OrderBy: m.OrderBy,
+		Database: m.Database, Table: m.Table, Settings: m.Settings, OrderBy: m.OrderBy, RowFilter: m.RowFilter,
 		TimeColumn: m.TimeColumn, DateColumn: m.DateColumn, SeverityColumn: m.SeverityColumn,
 		Columns: m.Columns, DefaultChosenColumns: m.DefaultChosenColumns, Scope: m.Scope,
 		GraphWindow: m.GraphWindow, GraphParallelQueries: m.GraphParallelQueries,
@@ -85,7 +88,7 @@ func (m *starrocksModel) sql() *sqlModel {
 		return nil
 	}
 	return &sqlModel{
-		Catalog: m.Catalog, Database: m.Database, Table: m.Table, Settings: m.Settings, OrderBy: m.OrderBy,
+		Catalog: m.Catalog, Database: m.Database, Table: m.Table, Settings: m.Settings, OrderBy: m.OrderBy, RowFilter: m.RowFilter,
 		TimeColumn: m.TimeColumn, DateColumn: m.DateColumn, SeverityColumn: m.SeverityColumn,
 		Columns: m.Columns, DefaultChosenColumns: m.DefaultChosenColumns, Scope: m.Scope,
 		GraphWindow: m.GraphWindow, GraphParallelQueries: m.GraphParallelQueries,
@@ -94,7 +97,7 @@ func (m *starrocksModel) sql() *sqlModel {
 
 func (s *sqlModel) clickhouse() *clickhouseModel {
 	return &clickhouseModel{
-		Database: s.Database, Table: s.Table, Settings: s.Settings, OrderBy: s.OrderBy,
+		Database: s.Database, Table: s.Table, Settings: s.Settings, OrderBy: s.OrderBy, RowFilter: s.RowFilter,
 		TimeColumn: s.TimeColumn, DateColumn: s.DateColumn, SeverityColumn: s.SeverityColumn,
 		Columns: s.Columns, DefaultChosenColumns: s.DefaultChosenColumns, Scope: s.Scope,
 		GraphWindow: s.GraphWindow, GraphParallelQueries: s.GraphParallelQueries,
@@ -103,7 +106,7 @@ func (s *sqlModel) clickhouse() *clickhouseModel {
 
 func (s *sqlModel) starrocks() *starrocksModel {
 	return &starrocksModel{
-		Catalog: s.Catalog, Database: s.Database, Table: s.Table, Settings: s.Settings, OrderBy: s.OrderBy,
+		Catalog: s.Catalog, Database: s.Database, Table: s.Table, Settings: s.Settings, OrderBy: s.OrderBy, RowFilter: s.RowFilter,
 		TimeColumn: s.TimeColumn, DateColumn: s.DateColumn, SeverityColumn: s.SeverityColumn,
 		Columns: s.Columns, DefaultChosenColumns: s.DefaultChosenColumns, Scope: s.Scope,
 		GraphWindow: s.GraphWindow, GraphParallelQueries: s.GraphParallelQueries,
@@ -158,6 +161,7 @@ type remapModel struct {
 }
 
 type dockerModel struct {
+	RowFilter            types.String        `tfsdk:"row_filter"`
 	DefaultChosenColumns types.List          `tfsdk:"default_chosen_columns"`
 	SeverityRules        *severityRulesModel `tfsdk:"severity_rules"`
 	ColumnDescriptions   types.Map           `tfsdk:"column_descriptions"`
@@ -170,6 +174,7 @@ type kubernetesModel struct {
 	PodLabelSelector       types.String        `tfsdk:"pod_label_selector"`
 	PodFieldSelector       types.String        `tfsdk:"pod_field_selector"`
 	MaxStreams             types.Int64         `tfsdk:"max_streams"`
+	RowFilter              types.String        `tfsdk:"row_filter"`
 	DefaultChosenColumns   types.List          `tfsdk:"default_chosen_columns"`
 	SeverityRules          *severityRulesModel `tfsdk:"severity_rules"`
 	ColumnDescriptions     types.Map           `tfsdk:"column_descriptions"`

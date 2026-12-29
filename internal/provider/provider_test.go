@@ -99,14 +99,14 @@ func testProvider(vars map[string]string) *telescopeProvider {
 func str(v string) tftypes.Value { return tftypes.NewValue(tftypes.String, v) }
 
 func TestConfigureFindsTheGRPCAddressAndSendsTheToken(t *testing.T) {
-	st := newStand(t, "1.2.0", "")
+	st := newStand(t, "1.4.0", "")
 	p := testProvider(map[string]string{envToken: "tlsc_env"})
 	resp := configure(t, p, map[string]tftypes.Value{"server": str(st.server), "managed_by": str("terraform:acme")}, "1.11.0")
 	if resp.Diagnostics.HasError() || resp.Diagnostics.WarningsCount() > 0 {
 		t.Fatalf("diagnostics: %v", resp.Diagnostics)
 	}
 	data := resp.ResourceData.(*shared.Data)
-	if data.ManagedBy != "terraform:acme" || data.ServerVersion != "1.2.0" || data.Server != st.server {
+	if data.ManagedBy != "terraform:acme" || data.ServerVersion != "1.4.0" || data.Server != st.server {
 		t.Fatalf("data: %+v", data)
 	}
 	if resp.DataSourceData != resp.ResourceData {
@@ -121,7 +121,7 @@ func TestConfigureFindsTheGRPCAddressAndSendsTheToken(t *testing.T) {
 }
 
 func TestConfigureFindsTheAddressOfAServerUnderAPath(t *testing.T) {
-	st := newStand(t, "1.2.0", "/telescope")
+	st := newStand(t, "1.4.0", "/telescope")
 	resp := configure(t, testProvider(map[string]string{envServer: st.server + "/", envToken: "t"}), nil, "1.11.0")
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("diagnostics: %v", resp.Diagnostics)
@@ -129,7 +129,7 @@ func TestConfigureFindsTheAddressOfAServerUnderAPath(t *testing.T) {
 }
 
 func TestConfigureRefusesAnOldServer(t *testing.T) {
-	st := newStand(t, "1.1.0", "")
+	st := newStand(t, "1.3.0", "")
 	resp := configure(t, testProvider(map[string]string{envServer: st.server, envToken: "t"}), nil, "1.11.0")
 	if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "needs Telescope "+MinServerVersion) {
 		t.Fatalf("diagnostics: %v", resp.Diagnostics)
@@ -148,7 +148,7 @@ func TestConfigureWarnsAboutADevServer(t *testing.T) {
 }
 
 func TestConfigureRefusesAnOldTerraformBeforeItCallsTheServer(t *testing.T) {
-	st := newStand(t, "1.2.0", "")
+	st := newStand(t, "1.4.0", "")
 	resp := configure(t, testProvider(map[string]string{envServer: st.server, envToken: "t"}), nil, "1.10.4")
 	if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), MinTerraformVersion) {
 		t.Fatalf("diagnostics: %v", resp.Diagnostics)
@@ -159,7 +159,7 @@ func TestConfigureRefusesAnOldTerraformBeforeItCallsTheServer(t *testing.T) {
 }
 
 func TestConfigureRefusesPlainGRPCFarAwayWithoutPlaintext(t *testing.T) {
-	st := newStand(t, "1.2.0", "")
+	st := newStand(t, "1.4.0", "")
 	st.grpcURL = "http://grpc.example.com:9900"
 	resp := configure(t, testProvider(map[string]string{envServer: st.server, envToken: "t"}), nil, "1.11.0")
 	if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "plaintext = true") {
@@ -168,7 +168,7 @@ func TestConfigureRefusesPlainGRPCFarAwayWithoutPlaintext(t *testing.T) {
 }
 
 func TestConfigureRefusesAServerWithoutAGRPCAddress(t *testing.T) {
-	st := newStand(t, "1.2.0", "")
+	st := newStand(t, "1.4.0", "")
 	st.grpcURL = ""
 	resp := configure(t, testProvider(map[string]string{envServer: st.server, envToken: "t"}), nil, "1.11.0")
 	if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "grpc.public_url") {
@@ -190,7 +190,7 @@ func TestConfigureRefusesMetadataForAnotherResource(t *testing.T) {
 }
 
 func TestConfigureDoesNotFollowRedirects(t *testing.T) {
-	st := newStand(t, "1.2.0", "")
+	st := newStand(t, "1.4.0", "")
 	mux := http.NewServeMux()
 	web := httptest.NewServer(mux)
 	t.Cleanup(web.Close)

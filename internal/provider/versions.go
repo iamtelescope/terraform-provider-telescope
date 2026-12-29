@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	MinServerVersion    = "1.2.0"
+	MinServerVersion    = "1.4.0"
 	MinTerraformVersion = "1.11.0"
 )
 
