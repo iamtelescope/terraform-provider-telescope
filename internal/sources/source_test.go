@@ -338,7 +338,7 @@ func TestAccSourceRowFilterDocker(t *testing.T) {
 				ConfigPlanChecks: expectUpdate(),
 				Check:            resource.TestCheckResourceAttr(address, "docker.row_filter", `container_name = "web"`),
 			},
-			{Config: filter(`container_name = "web`), ExpectError: regexp.MustCompile(`row_filter`)},
+			{Config: filter(`container_name = "web`), ExpectError: regexp.MustCompile(`unclosed string`)},
 			{Config: filter(` container_name = "web"`), PlanOnly: true, ExpectError: regexp.MustCompile(`Spaces around the value`)},
 			{
 				Config:           dockerConfig(slug, conn, ""),
@@ -370,7 +370,7 @@ resource "telescope_source" "this" {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.Providers,
-		Steps:                    []resource.TestStep{{Config: config, ExpectError: regexp.MustCompile(`row_filter`)}},
+		Steps:                    []resource.TestStep{{Config: config, ExpectError: regexp.MustCompile(`could\s+not\s+be\s+reached`)}},
 	})
 }
 
